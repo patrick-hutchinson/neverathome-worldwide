@@ -4,6 +4,8 @@ export const applicationUploadFields = [
     label: "Portfolio",
     maxBytes: 10 * 1024 * 1024,
     allowedContentTypes: ["application/pdf"],
+    accept: ".pdf,application/pdf",
+    typeErrorMessage: "Please upload a PDF file",
     note: "incl. CV (PDF, max 10 pages, max. 10 MB)",
   },
   {
@@ -11,6 +13,8 @@ export const applicationUploadFields = [
     label: "Project Proposal Summary",
     maxBytes: 5 * 1024 * 1024,
     allowedContentTypes: ["application/pdf"],
+    accept: ".pdf,application/pdf",
+    typeErrorMessage: "Please upload a PDF file",
     note: "incl. Budget (PDF, max 5 pages, max. 5 MB)",
   },
   {
@@ -18,6 +22,8 @@ export const applicationUploadFields = [
     label: "Artist Portrait",
     maxBytes: 3 * 1024 * 1024,
     allowedContentTypes: ["image/jpeg"],
+    accept: ".jpg,.jpeg,image/jpeg",
+    typeErrorMessage: "Please upload a JPG image",
     note: "(high-resolution JPG, max. 3 MB)",
     help: "The image will only be used and published if your application is selected.",
   },

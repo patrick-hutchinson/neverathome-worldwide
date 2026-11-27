@@ -22,12 +22,19 @@ export default async function handler(request, response) {
           throw new Error("Unknown upload field.");
         }
 
+        const submissionId = typeof payload.submissionId === "string" ? payload.submissionId : "";
+        if (!/^[0-9a-f-]{36}$/i.test(submissionId) || !pathname.startsWith(`applications/${submissionId}/${field.name}-`)) {
+          throw new Error("Invalid upload path.");
+        }
+
+        // A retry reuses the same submission ID and path, so it may overwrite its own earlier upload.
         return {
+          allowOverwrite: true,
           allowedContentTypes: field.allowedContentTypes,
           maximumSizeInBytes: field.maxBytes,
           tokenPayload: JSON.stringify({
             fieldName: field.name,
-            submissionId: payload.submissionId,
+            submissionId,
           }),
         };
       },

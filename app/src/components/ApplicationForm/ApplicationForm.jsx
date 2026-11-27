@@ -130,6 +130,9 @@ const ApplicationForm = ({ destinations = [], onDirtyChange, onImprintClick, pag
   const [requiredErrors, setRequiredErrors] = useState({});
   const [submissionStatus, setSubmissionStatus] = useState(null);
   const [successColor, setSuccessColor] = useState(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const isSubmittingRef = useRef(false);
+  const submissionIdRef = useRef(null);
   const isSubmissionSuccessful = submissionStatus?.type === "success";
 
   const getRequiredErrors = (form) => {
@@ -239,6 +242,9 @@ const ApplicationForm = ({ destinations = [], onDirtyChange, onImprintClick, pag
   const handleSubmit = async (event) => {
     event.preventDefault();
 
+    // Ignore repeated clicks while an upload is running or after a successful submission.
+    if (isSubmittingRef.current || isSubmissionSuccessful) return;
+
     const form = event.currentTarget;
     const formData = new FormData(form);
     const nextErrors = getRequiredErrors(form);
@@ -247,13 +253,17 @@ const ApplicationForm = ({ destinations = [], onDirtyChange, onImprintClick, pag
 
     if (Object.keys(nextErrors).length > 0) return;
 
-    const submissionId = crypto.randomUUID();
+    // One ID per form session: a retry after an error reuses it, so the server never stores a second copy.
+    submissionIdRef.current ||= crypto.randomUUID();
+    const submissionId = submissionIdRef.current;
+    isSubmittingRef.current = true;
+    setIsSubmitting(true);
     setSubmissionStatus({ type: "loading", message: "Submitting" });
 
     try {
       const uploadedFiles = {};
 
-      for (const field of uploadFields) {
+      for (const [fieldIndex, field] of uploadFields.entries()) {
         const file = formData.get(field.name);
 
         if (!(file instanceof File) || file.size === 0) {
@@ -269,11 +279,30 @@ const ApplicationForm = ({ destinations = [], onDirtyChange, onImprintClick, pag
           },
         }));
 
-        const blob = await upload(`applications/${submissionId}/${field.name}-${sanitizeFileName(file.name)}`, file, {
-          access: "private",
-          clientPayload: JSON.stringify({ fieldName: field.name, submissionId }),
-          handleUploadUrl: "/api/application-upload",
+        setSubmissionStatus({
+          type: "loading",
+          message: `Uploading ${fieldIndex + 1}/${uploadFields.length}. Please keep this page open.`,
         });
+
+        let blob;
+
+        try {
+          blob = await upload(`applications/${submissionId}/${field.name}-${sanitizeFileName(file.name)}`, file, {
+            access: "private",
+            clientPayload: JSON.stringify({ fieldName: field.name, submissionId }),
+            handleUploadUrl: "/api/application-upload",
+          });
+        } catch (uploadError) {
+          const isTypeError = /content ?type/i.test(uploadError?.message || "");
+          const message = isTypeError ? field.typeErrorMessage || "Wrong file type" : "Upload failed";
+
+          setUploads((currentUploads) => ({
+            ...currentUploads,
+            [field.name]: { errorMessage: message, fileName: file.name, progress: 0, status: "error" },
+          }));
+
+          throw new Error(`${field.label}: ${message}`);
+        }
 
         uploadedFiles[field.name] = {
           contentType: file.type,
@@ -293,6 +322,8 @@ const ApplicationForm = ({ destinations = [], onDirtyChange, onImprintClick, pag
           },
         }));
       }
+
+      setSubmissionStatus({ type: "loading", message: "Saving application" });
 
       const submissionResponse = await fetch("/api/application-submissions", {
         body: JSON.stringify({
@@ -334,6 +365,9 @@ const ApplicationForm = ({ destinations = [], onDirtyChange, onImprintClick, pag
       onDirtyChange?.(false);
     } catch (error) {
       setSubmissionStatus({ type: "error", message: error.message || "Submission failed" });
+    } finally {
+      isSubmittingRef.current = false;
+      setIsSubmitting(false);
     }
   };
 
@@ -365,6 +399,20 @@ const ApplicationForm = ({ destinations = [], onDirtyChange, onImprintClick, pag
     if (!file) return;
 
     const field = uploadFields.find((uploadField) => uploadField.name === fieldName);
+
+    if (field?.allowedContentTypes?.length && !field.allowedContentTypes.includes(file.type)) {
+      event.currentTarget.value = "";
+      setUploads((currentUploads) => ({
+        ...currentUploads,
+        [fieldName]: {
+          errorMessage: field.typeErrorMessage || "Wrong file type",
+          fileName: file.name,
+          progress: 0,
+          status: "error",
+        },
+      }));
+      return;
+    }
 
     if (field?.maxBytes && file.size > field.maxBytes) {
       event.currentTarget.value = "";
@@ -659,6 +707,7 @@ const ApplicationForm = ({ destinations = [], onDirtyChange, onImprintClick, pag
                   </button>
                 </span>
                 <input
+                  accept={field.accept}
                   className={styles.uploadInput}
                   name={field.name}
                   onChange={(event) => handleUploadChange(field.name, event)}
@@ -691,6 +740,7 @@ const ApplicationForm = ({ destinations = [], onDirtyChange, onImprintClick, pag
 
       <ApplicationSubmission
         hasRequiredError={requiredErrors.declarations}
+        isSubmitting={isSubmitting}
         onImprintClick={onImprintClick}
         page={page}
         site={site}

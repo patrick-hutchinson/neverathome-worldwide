@@ -100,6 +100,7 @@ export default async function handler(request, response) {
     const sql = getSubmissionDatabase();
     await ensureSubmissionSchema(sql);
 
+    // The client reuses one ID per form session, so a repeated request for the same ID is ignored (see ON CONFLICT below).
     const submissionId = normalizeString(body.submissionId) || crypto.randomUUID();
     const files = {};
 
@@ -156,6 +157,7 @@ export default async function handler(request, response) {
         ${JSON.stringify(normalizeStringArray(body.declarations))}::jsonb,
         ${JSON.stringify(files)}::jsonb
       )
+      ON CONFLICT (id) DO NOTHING
     `;
 
     return response.status(200).json({ ok: true, submissionId });

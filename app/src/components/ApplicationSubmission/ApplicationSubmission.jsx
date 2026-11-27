@@ -74,6 +74,7 @@ function getNextColorMap(currentColorMap, value, textColorPalette) {
 
 const ApplicationSubmission = ({
   hasRequiredError = false,
+  isSubmitting = false,
   onImprintClick,
   page = {},
   site = {},
@@ -128,8 +129,8 @@ const ApplicationSubmission = ({
       <div className={styles.submissionFooter} typo="h5">
         <Text className={styles.claim} text={page.claim} typo="h6" />
 
-        <button className={styles.submitButton} type="submit">
-          <RenderSVG className={styles.submitLabel} text="SUBMIT NOW" />
+        <button aria-busy={isSubmitting} className={styles.submitButton} disabled={isSubmitting} type="submit">
+          <RenderSVG className={styles.submitLabel} text={isSubmitting ? "UPLOADING..." : "SUBMIT NOW"} />
         </button>
 
         <LogoShuffle logos={logos} />
