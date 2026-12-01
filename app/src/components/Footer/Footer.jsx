@@ -86,9 +86,15 @@ const Footer = ({ onApplyClick, onImprintClick, page = {}, site = {} }) => {
       <Text className={styles.claim} text={page.claim} typo="h6" />
 
       <div className={styles.buttonContainer} typo="h5">
-        <FooterButton className={styles.applicationButton} ariaLabel="Apply now" onClick={onApplyClick}>
-          <RenderSVG className={styles.buttonLabel} text={isMobile ? "APPLY" : "APPLY NOW"} />
-        </FooterButton>
+        {onApplyClick ? (
+          <FooterButton className={styles.applicationButton} ariaLabel="Apply now" onClick={onApplyClick}>
+            <RenderSVG className={styles.buttonLabel} text={isMobile ? "APPLY" : "APPLY NOW"} />
+          </FooterButton>
+        ) : (
+          <FooterButton className={styles.applicationButton} ariaLabel="Applications closed">
+            <RenderSVG className={styles.buttonLabel} text={isMobile ? "CLOSED" : "APPLICATIONS CLOSED"} />
+          </FooterButton>
+        )}
         <FooterButton ariaLabel="Any questions" href={site.email ? `mailto:${site.email}` : null}>
           <RenderSVG className={styles.buttonLabel} text={isMobile ? "ASK" : "ANY QUESTIONS?"} />
         </FooterButton>

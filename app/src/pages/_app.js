@@ -21,6 +21,7 @@ import SpacingDebugOverlay from "@/components/SpacingDebugOverlay/SpacingDebugOv
 import Imprint from "@/components/Imprint/Imprint";
 
 import { getCurrentPhaseLabel } from "@/lib/phase";
+import { useApplicationPeriodOpen } from "@/lib/useApplicationPeriodOpen";
 import { getGlobeTextureUrl } from "@/lib/globeTexture";
 import { fallbackSiteData } from "@/lib/sanity";
 
@@ -362,6 +363,7 @@ export default function App({ Component, pageProps }) {
   const [globePosition, setGlobePosition] = useState({ x: 0, y: 0 });
   const [viewportWidth, setViewportWidth] = useState(0);
   const [isAppReady, setIsAppReady] = useState(false);
+  const isApplicationPeriodOpen = useApplicationPeriodOpen();
   const [isApplicationFormOpen, setIsApplicationFormOpen] = useState(false);
   const [isApplicationFormEntered, setIsApplicationFormEntered] = useState(false);
   const [isApplicationFormDirty, setIsApplicationFormDirty] = useState(false);
@@ -1436,7 +1438,7 @@ export default function App({ Component, pageProps }) {
                   <>
                     <Header
                       currentPhase={currentPhase}
-                      onApplyClick={openApplicationForm}
+                      onApplyClick={isApplicationPeriodOpen ? openApplicationForm : null}
                       pageDeadlines={pageDeadlines}
                       showSpacingDebug={!isProductionEnvironment}
                       site={site}
@@ -1541,7 +1543,7 @@ export default function App({ Component, pageProps }) {
                             </div>
                             <div ref={footerRef}>
                               <Footer
-                                onApplyClick={openApplicationForm}
+                                onApplyClick={isApplicationPeriodOpen ? openApplicationForm : null}
                                 onImprintClick={openImprint}
                                 page={page}
                                 site={site}

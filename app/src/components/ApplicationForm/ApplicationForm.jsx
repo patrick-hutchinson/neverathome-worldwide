@@ -3,6 +3,7 @@ import { upload } from "@vercel/blob/client";
 
 import ApplicationSubmission, { declarations } from "@/components/ApplicationSubmission/ApplicationSubmission";
 import { DeviceContext } from "@/context/DeviceContext";
+import { applicationsClosedMessage, isApplicationSubmissionAccepted } from "@/lib/applicationDeadline";
 import { applicationTextareaFields, applicationUploadFields } from "@/lib/applicationFormConfig";
 import styles from "./ApplicationForm.module.scss";
 
@@ -252,6 +253,11 @@ const ApplicationForm = ({ destinations = [], onDirtyChange, onImprintClick, pag
     setRequiredErrors(nextErrors);
 
     if (Object.keys(nextErrors).length > 0) return;
+
+    if (!isApplicationSubmissionAccepted()) {
+      setSubmissionStatus({ type: "error", message: applicationsClosedMessage });
+      return;
+    }
 
     // One ID per form session: a retry after an error reuses it, so the server never stores a second copy.
     submissionIdRef.current ||= crypto.randomUUID();

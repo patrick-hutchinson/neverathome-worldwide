@@ -1,5 +1,6 @@
 import { handleUpload } from "@vercel/blob/client";
 
+import { applicationsClosedMessage, isApplicationSubmissionAccepted } from "@/lib/applicationDeadline";
 import { applicationUploadFields } from "@/lib/applicationFormConfig";
 
 const uploadFieldMap = new Map(applicationUploadFields.map((field) => [field.name, field]));
@@ -17,6 +18,10 @@ export default async function handler(request, response) {
       onBeforeGenerateToken: async (pathname, clientPayload) => {
         const payload = clientPayload ? JSON.parse(clientPayload) : {};
         const field = uploadFieldMap.get(payload.fieldName);
+
+        if (!isApplicationSubmissionAccepted()) {
+          throw new Error(applicationsClosedMessage);
+        }
 
         if (!field) {
           throw new Error("Unknown upload field.");

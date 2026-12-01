@@ -1,3 +1,4 @@
+import { applicationsClosedMessage, isApplicationSubmissionAccepted } from "@/lib/applicationDeadline";
 import { applicationDeclarations, applicationTextareaFields, applicationUploadFields } from "@/lib/applicationFormConfig";
 import { ensureSubmissionSchema, getSubmissionDatabase } from "@/lib/submissions/database";
 
@@ -87,6 +88,10 @@ export default async function handler(request, response) {
   if (request.method !== "POST") {
     response.setHeader("Allow", "POST");
     return response.status(405).json({ error: "Method not allowed." });
+  }
+
+  if (!isApplicationSubmissionAccepted()) {
+    return response.status(403).json({ error: applicationsClosedMessage });
   }
 
   const body = request.body || {};

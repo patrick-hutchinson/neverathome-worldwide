@@ -42,7 +42,7 @@ const Menu = ({
           </a>
 
           <br />
-          {email ? (
+          {email && onApplyClick ? (
             <button
               className={styles.menuAction}
               onClick={onApplyClick}
